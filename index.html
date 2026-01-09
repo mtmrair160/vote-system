@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>希望調査</title>
+<style>
+body { font-family: sans-serif; padding: 20px; }
+button { font-size: 16px; margin: 4px; }
+h3 { margin-top: 25px; }
+</style>
+</head>
+<body>
+
+<h2>研究室配属希望調査</h2>
+
+全学部GPA（必須）:
+<input id="id1" type="number" style="width:120px"><br><br>
+
+理学部GPA（任意）:
+<input id="id2" type="number" style="width:120px"><br><br>
+
+<h3>希望する分野</h3>
+<button onclick="voteQ1('素粒子理論')">素粒子理論</button>
+<button onclick="voteQ1('素粒子実験')">素粒子実験</button>
+<button onclick="voteQ1('物性理論')">物性理論</button>
+<button onclick="voteQ1('物性実験')">物性実験</button>
+<button onclick="voteQ1('宇宙地球理論')">宇宙地球理論</button>
+<button onclick="voteQ1('宇宙地球実験')">宇宙地球実験</button>
+
+<h3>希望する研究所</h3>
+<button onclick="voteQ2('E')">E</button>
+<button onclick="voteQ2('F')">F</button>
+<button onclick="voteQ2('G')">G</button>
+
+<br><br>
+<button onclick="deleteMyData()" style="color:red;">自分のデータを削除</button>
+
+<hr>
+
+<button onclick="togglePairMode()" id="toggleBtn">理学部GPAを表示</button>
+
+<h2>集計結果</h2>
+<div id="result"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, set, onValue, remove, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+// ★★★★★ Firebase設定に差し替え ★★★★★
+const firebaseConfig = {
+  apiKey: "AIzaSyC7m_Bl7hBt0BTw7PocI-OXZxiODpHcugs",
+  authDomain: "voting-system-33a5f.firebaseapp.com",
+  databaseURL: "https://voting-system-33a5f-default-rtdb.firebaseio.com",
+  projectId: "voting-system-33a5f",
+  storageBucket: "voting-system-33a5f.firebasestorage.app",
+  messagingSenderId: "113833464536",
+  appId: "1:113833464536:web:45cc0896a8b2cba7e47dad",
+  measurementId: "G-VLM732TWMB"
+};
+
+// ★★★★★★★★★★★★★★★★★★★★★★★★★
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const votesRef = ref(db, "votes");
+
+// ==============================
+// ブラウザ固有ID
+// ==============================
+let userUUID = localStorage.getItem("userUUID");
+if (!userUUID) {
+  userUUID = crypto.randomUUID();
+  localStorage.setItem("userUUID", userUUID);
+}
+
+// ==============================
+// 表示モード
+// ==============================
+let pairMode = false;
+let latestData = {};  // ← 最後に取得したDBの中身を保存
+
+window.togglePairMode = function() {
+  pairMode = !pairMode;
+  document.getElementById("toggleBtn").innerText =
+    pairMode ? "理学部GPAを非表示" : "理学部GPAを表示";
+
+  // ★ ここで即再描画
+  render(latestData);
+}
+
+// ==============================
+// データ更新
+// ==============================
+async function updateMyData(patch) {
+  const id1 = Number(document.getElementById("id1").value);
+  if (!id1) {
+    alert("全学部GPAは必須です");
+    return;
+  }
+
+  let id2raw = document.getElementById("id2").value;
+  let id2 = id2raw === "" ? 0 : Number(id2raw);
+
+  const myRef = ref(db, "votes/" + userUUID);
+  const snap = await get(myRef);
+  const old = snap.val() || {};
+
+  const newData = {
+    ...old,
+    ...patch,
+    id1: id1,
+    id2: id2
+  };
+
+  await set(myRef, newData);
+}
+
+window.voteQ1 = (c) => updateMyData({ q1: c });
+window.voteQ2 = (c) => updateMyData({ q2: c });
+
+// ==============================
+// 削除
+// ==============================
+window.deleteMyData = async function() {
+  if (!confirm("本当に削除しますか？")) return;
+  await remove(ref(db, "votes/" + userUUID));
+}
+
+// ==============================
+// 描画関数
+// ==============================
+function render(data) {
+  const groupedQ1 = { 素粒子理論: [], 素粒子実験: [], 物性理論: [], 物性実験: [], 宇宙地球理論: [], 宇宙地球実験: [] };
+  const groupedQ2 = { E: [], F: [], G: [] };
+
+  for (const uuid in data) {
+    const row = data[uuid];
+    if (row.q1 && groupedQ1[row.q1]) groupedQ1[row.q1].push(row);
+    if (row.q2 && groupedQ2[row.q2]) groupedQ2[row.q2].push(row);
+  }
+
+  // id1 の降順でソート
+  const sorter = (a, b) => b.id1 - a.id1;
+  for (const k in groupedQ1) groupedQ1[k].sort(sorter);
+  for (const k in groupedQ2) groupedQ2[k].sort(sorter);
+
+  function formatList(list) {
+    if (list.length === 0) return "なし";
+    if (!pairMode) {
+      return list.map(r => r.id1).join(", ");
+    } else {
+      return list.map(r => `(${r.id1}, ${r.id2})`).join(", ");
+    }
+  }
+
+  let html = "";
+
+  html += "<h3>質問1</h3>";
+  for (const c of ["素粒子理論","素粒子実験","物性理論","物性実験","宇宙地球理論","宇宙地球実験"]) {
+    html += `<b>${c}</b>: ${formatList(groupedQ1[c])}<br>`;
+  }
+
+  html += "<h3>質問2</h3>";
+  for (const c of ["E","F","G"]) {
+    html += `<b>${c}</b>: ${formatList(groupedQ2[c])}<br>`;
+  }
+
+  document.getElementById("result").innerHTML = html;
+}
+
+// ==============================
+// Firebaseからの更新受信
+// ==============================
+onValue(votesRef, (snapshot) => {
+  latestData = snapshot.val() || {};
+  render(latestData);
+});
+</script>
+
+</body>
+</html>
