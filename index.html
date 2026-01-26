@@ -31,6 +31,7 @@ h3 { margin-top: 25px; }
 <h3>希望する研究室</h3>
 <button onclick="voteQ2('素粒子理論(兼村、大野木、西岡)')">素粒子理論(兼村、大野木、西岡)</button>
 <button onclick="voteQ2('浅川研')">浅川研</button>
+<button onclick="voteQ2('浅野研')">浅野研</button>
 <button onclick="voteQ2('黒木研')">黒木研</button>
 <button onclick="voteQ2('吉野研')">吉野研</button>
 <button onclick="voteQ2('凝縮系量子計算')">凝縮系量子計算</button>
@@ -55,6 +56,12 @@ h3 { margin-top: 25px; }
 <button onclick="voteQ2('松尾研')">松尾研</button>
 <button onclick="voteQ2('土屋研')">土屋研</button>
 <button onclick="voteQ2('桂木研')">桂木研</button>
+<button onclick="voteQ2('兼村研')">兼村研</button>
+<button onclick="voteQ2('大野木研')">大野木研</button>
+<button onclick="voteQ2('西岡研')">西岡研</button>
+<button onclick="voteQ2('予備1')">予備1</button>
+<button onclick="voteQ2('予備2')">予備2</button>
+<button onclick="voteQ2('予備3')">予備3</button>
 
 <br><br>
 <button onclick="deleteMyData()" style="color:red;">自分のデータを削除</button>
@@ -182,7 +189,7 @@ function render(data) {
     "豊田研": [], "木村研": [], "萩原研": [], "南條研": [], "青木研": [],
     "川畑研": [], "板橋研": [], "民井研": [], "長峰研": [], "松本研": [],
     "波多野研": [], "寺田研": [], "近藤研": [], "住研": [], "松尾研": [],
-    "土屋研": [], "桂木研": []
+    "土屋研": [], "桂木研": [], "兼村研": [], "大野木研": [], "西岡研": [], "予備1": [], "予備2": [], "予備3": []
   };
 
   for (const uuid in data) {
@@ -239,3 +246,4 @@ onValue(votesRef, (snapshot) => {
 
 </body>
 </html>
+
